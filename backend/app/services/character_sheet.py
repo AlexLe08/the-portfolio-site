@@ -54,6 +54,21 @@ ROW_ID = 1
 # always enforced.
 _validator = Draft202012Validator(json.loads(SCHEMA_PATH.read_text(encoding="utf-8")))
 
+# The schema's patterns in words, since the raw regex means nothing to the
+# person editing the config. Keyed by the exact pattern string; a test fails
+# when a package upgrade brings a pattern that isn't here.
+PATTERN_HINTS = {
+    r"^[a-z0-9][a-z0-9\-]*$": (
+        "use lowercase letters, digits and hyphens, starting with a letter or digit"
+    ),
+    r"^\/(?![/\\])": 'must be a path on this site, starting with a single "/"',
+    r"^https?:\/\/": 'must start with "http://" or "https://"',
+    r"^(?!(?:job|tab|page)$)[a-z][a-z0-9_\-]*$": (
+        "use lowercase letters, digits, underscores and hyphens, starting with a letter;"
+        ' "job", "tab" and "page" are taken by the panel'
+    ),
+}
+
 
 @dataclass(frozen=True)
 class ConfigIssue:
@@ -103,6 +118,10 @@ def _explain(error: ValidationError) -> list[ConfigIssue]:
 
     jsonschema reports every unknown key in an object as one error on the
     object; each key becomes its own issue, at its own path.
+
+    A union member with no discriminator at all ({"href": "/"} with no
+    "kind") matches no branch either; the issue names the missing key and
+    the values it can take.
     """
     if error.validator == "additionalProperties":
         return [
@@ -132,6 +151,13 @@ def _explain(error: ValidationError) -> list[ConfigIssue]:
     if consts:
         allowed = ", ".join(json.dumps(sub.validator_value) for sub in consts)
         return [_issue(consts[0], f"must be one of {allowed}")]
+
+    # No discriminator at all: every branch is missing the same key.
+    missing = _missing_discriminator(error)
+    if missing is not None:
+        key, values = missing
+        allowed = ", ".join(json.dumps(value) for value in values)
+        return [_issue(error, f"needs a {json.dumps(key)}: one of {allowed}", kind="required")]
     return [_issue(error)]
 
 
@@ -146,6 +172,30 @@ def _only_branch(
     return matched[0] if len(matched) == 1 else None
 
 
+def _missing_discriminator(error: ValidationError) -> tuple[str, list[JsonValue]] | None:
+    """The key every branch requires, has a const for and lacks, with its consts.
+
+    For a block with no "type", each branch of the oneOf reports
+    "'type' is a required property" on the block itself. A key missing from
+    only some branches isn't the discriminator.
+    """
+    branches: dict[int, dict[str, JsonValue]] = {}
+    for sub in error.context:
+        if sub.validator != "required" or sub.path:
+            continue
+        for key in sub.validator_value:
+            const = sub.schema.get("properties", {}).get(key, {}).get("const")
+            if key not in sub.instance and const is not None:
+                branches.setdefault(sub.schema_path[0], {})[key] = const
+    if len(branches) != len(error.validator_value):
+        return None
+    shared = set.intersection(*(set(consts) for consts in branches.values()))
+    if len(shared) != 1:
+        return None
+    [key] = shared
+    return key, [branches[index][key] for index in sorted(branches)]
+
+
 def _extra_keys(instance: dict[str, JsonValue], schema: dict) -> list[str]:
     """The instance's keys the schema doesn't name, in document order."""
     named = schema.get("properties", {})
@@ -157,12 +207,31 @@ def _extra_keys(instance: dict[str, JsonValue], schema: dict) -> list[str]:
     ]
 
 
-def _issue(error: ValidationError, message: str | None = None) -> ConfigIssue:
+def _issue(
+    error: ValidationError, message: str | None = None, kind: str | None = None
+) -> ConfigIssue:
     return ConfigIssue(
         path=list(error.absolute_path),
-        message=message or error.message,
-        kind=str(error.validator),
+        message=message or _plain_message(error),
+        kind=kind or str(error.validator),
     )
+
+
+def _plain_message(error: ValidationError) -> str:
+    """jsonschema's message, minus the echoed value or raw regex where it has one.
+
+    Its maxItems, maxLength and pattern messages start with the whole value
+    (a list of objects, a long string) and end with the limit or the regex.
+    The issue's path already says where the value is.
+    """
+    limit = error.validator_value
+    if error.validator == "maxItems":
+        return f"has {len(error.instance)} items; the limit is {limit}"
+    if error.validator == "maxLength":
+        return f"is {len(error.instance)} characters; the limit is {limit}"
+    if error.validator == "pattern":
+        return PATTERN_HINTS.get(limit, "isn't in the format this field expects")
+    return error.message
 
 
 def get_config(db: Session) -> models.CharacterSheet | None:
