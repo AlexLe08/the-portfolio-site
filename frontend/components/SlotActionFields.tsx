@@ -184,7 +184,7 @@ export function SlotActionFields({
               <option value={STACK_PARAM} />
             </datalist>
             <p id={id("name-help")} className="form-help">
-              Lowercase letters, digits, underscores, and hyphens; starts with a letter; not job.
+              Lowercase letters, digits, underscores, and hyphens; starts with a letter; not job, tab or page.
               The home page reads {STACK_PARAM}, which shows only the projects using one stack tag.
             </p>
           </div>

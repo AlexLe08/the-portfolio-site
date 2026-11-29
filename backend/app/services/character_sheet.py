@@ -114,7 +114,8 @@ def _explain(error: ValidationError) -> list[ConfigIssue]:
 
     Tooltip items are an anyOf (zod's union): a string or a label/value
     pair. The branch to report is the one whose type matched the item, the
-    one with no "type" error on the item itself.
+    one with no "type" error on the item itself. When the item's type
+    matches no branch, the issue lists the types that would fit.
 
     jsonschema reports every unknown key in an object as one error on the
     object; each key becomes its own issue, at its own path.
@@ -137,6 +138,11 @@ def _explain(error: ValidationError) -> list[ConfigIssue]:
         branch = _only_branch(error, lambda sub: sub.validator == "type" and not sub.path)
         if branch is not None:
             return [issue for sub in branch for issue in _explain(sub)]
+        # The item's type matched no branch: say which types would.
+        wrong_type = [sub for sub in error.context if sub.validator == "type" and not sub.path]
+        if len(wrong_type) == len(error.validator_value):
+            allowed = " or ".join(_describe_type(sub.schema) for sub in wrong_type)
+            return [_issue(error, f"must be {allowed}", kind="type")]
         return [_issue(error)]
 
     if error.validator != "oneOf" or not error.context:
@@ -194,6 +200,29 @@ def _missing_discriminator(error: ValidationError) -> tuple[str, list[JsonValue]
         return None
     [key] = shared
     return key, [branches[index][key] for index in sorted(branches)]
+
+
+_TYPE_NAMES = {
+    "string": "a string",
+    "number": "a number",
+    "integer": "a whole number",
+    "boolean": "true or false",
+    "array": "a list",
+    "object": "an object",
+    "null": "null",
+}
+
+
+def _describe_type(schema: dict) -> str:
+    """A branch's type in words: 'a string', 'an object with "label" and "value"'."""
+    kind = schema.get("type")
+    name = _TYPE_NAMES.get(kind) if isinstance(kind, str) else None
+    name = name or f"of type {json.dumps(kind)}"
+    required = schema.get("required", [])
+    if kind == "object" and required:
+        keys = " and ".join(json.dumps(key) for key in required)
+        return f"{name} with {keys}"
+    return name
 
 
 def _extra_keys(instance: dict[str, JsonValue], schema: dict) -> list[str]:

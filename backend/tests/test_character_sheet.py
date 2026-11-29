@@ -356,12 +356,53 @@ def test_tooltip_string_item_reports_errors_from_the_string_branch(config):
     }
 
 
-def test_tooltip_item_of_neither_type_keeps_the_anyof_error(config):
+def test_tooltip_item_of_neither_type_names_the_allowed_types(config):
     config["jobs"][0]["slots"]["skills"]["tooltip"]["items"] = [5]
 
-    issues = character_sheet.find_issues(config)
+    assert issue_kinds(config) == [(["jobs", 0, "slots", "skills", "tooltip", "items", 0], "type")]
+    assert issues_by_path(config) == {
+        "jobs.0.slots.skills.tooltip.items.0": 'must be a string or an object with "label" and "value"'
+    }
 
-    assert [(issue.path[-1], issue.kind) for issue in issues] == [(0, "anyOf")]
+
+@pytest.mark.parametrize(
+    ("branch", "words"),
+    [
+        ({"type": "array"}, "a list"),
+        ({"type": "object"}, "an object"),
+        ({"type": ["string", "null"]}, 'of type ["string", "null"]'),
+    ],
+)
+def test_type_names_in_words(branch, words):
+    assert character_sheet._describe_type(branch) == words
+
+
+@pytest.mark.parametrize(
+    ("branches", "instance"),
+    [
+        # Two branches take a number and fail on something else, so neither
+        # is picked, and "must be a string" would be wrong.
+        (
+            [{"type": "string"}, {"type": "number", "minimum": 10}, {"type": "number", "maximum": 0}],
+            5,
+        ),
+        # The type errors are on a key inside the item, not on the item.
+        (
+            [
+                {"type": "object", "properties": {"a": {"type": "string"}}},
+                {"type": "object", "properties": {"a": {"type": "boolean"}}},
+            ],
+            {"a": 5},
+        ),
+    ],
+    ids=["some-branches-take-the-type", "nested-type-errors"],
+)
+def test_anyof_without_a_type_mismatch_on_every_branch_keeps_the_anyof_error(branches, instance):
+    [error] = Draft202012Validator({"anyOf": branches}).iter_errors(instance)
+
+    issues = character_sheet._explain(error)
+
+    assert [(issue.path, issue.kind) for issue in issues] == [([], "anyOf")]
 
 
 def test_issues_are_in_path_order_with_numeric_indexes(config):

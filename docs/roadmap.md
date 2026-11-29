@@ -1422,6 +1422,12 @@
   one generic "wrong format" message (loses the rule). Verified: backend
   suite 295 tests, six mutations of the new logic all caught. Not seen
   in the admin page itself, which shows `path: message` unchanged.
+  Two follow-ups in the same change (owner's ask): a tooltip item of
+  neither type now says `must be a string or an object with "label" and
+  "value"` (each branch's type in words, kind `type`), in place of "5 is
+  not valid under any of the given schemas"; and the param-name help in
+  `SlotActionFields` says "not job, tab or page", since 2.0 reserves all
+  three. Backend suite 300 tests, five more mutations caught.
 
 ## Next up (candidates, unordered)
 
@@ -1447,10 +1453,6 @@
     backend can hold it on an admin page; with JavaScript off, a reload
     after toggling asks to resubmit the form. A tiny client island
     (set `data-theme` at once, move focus) would cover the first two.
-- Validator text follow-ups, small: a tooltip item that is neither a
-  string nor a label/value pair still reads "5 is not valid under any of
-  the given schemas"; `SlotActionFields`' param-name help says "not job"
-  but 2.0 also reserves `tab` and `page`.
 - Self-host IBM Plex with `next/font/local` if the Google Fonts download
   fails a build again. On 2026-11-28 a Vercel preview build of #110
   failed with 24 Turbopack errors ("Can't resolve
