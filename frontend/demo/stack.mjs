@@ -110,12 +110,14 @@ function throwawayLogin() {
 // when .next already holds a build pointed at localhost:8000), and starts
 // both apps. Returns { baseUrl, apiUrl, adminPassword, backend: { start,
 // stop }, frontend: { start({ clearCache }), stop }, dbPath, stop }.
+// If a step fails it stops whatever it already started before rethrowing,
+// since the caller never gets a stack to stop.
 export async function startStack({ build = true } = {}) {
   await assertPortFree(8000);
   await assertPortFree(3000);
 
-  const dbDir = mkdtempSync(path.join(tmpdir(), "demo-db-"));
   const admin = throwawayLogin();
+  const dbDir = mkdtempSync(path.join(tmpdir(), "demo-db-"));
   const backendEnv = {
     DATABASE_URL: `sqlite:///${dbDir}/demo.db`,
     ALLOWED_ORIGINS: BASE_URL,
@@ -131,10 +133,6 @@ export async function startStack({ build = true } = {}) {
   };
   const frontendEnv = { NEXT_PUBLIC_API_URL: API_URL, NEXT_PUBLIC_SENTRY_DSN: "" };
 
-  await run("./.venv/bin/alembic", ["upgrade", "head"], BACKEND, backendEnv);
-  await run("./.venv/bin/python", ["seed.py"], BACKEND, backendEnv);
-  if (build) await run("npm", ["run", "build"], FRONTEND, frontendEnv);
-
   let uvicorn;
   const backend = {
     async start() {
@@ -147,7 +145,6 @@ export async function startStack({ build = true } = {}) {
     },
     stop: () => stopProcess(uvicorn),
   };
-  await backend.start();
 
   // Resolved, not ./node_modules/.bin: npm workspaces hoist next to the
   // repo root's node_modules.
@@ -169,7 +166,24 @@ export async function startStack({ build = true } = {}) {
     },
     stop: () => stopProcess(next),
   };
-  await frontend.start({ clearCache: true });
+
+  // Resolves once both processes have exited (stopProcess waits for each
+  // one's exit event), so their ports are free again.
+  async function stop() {
+    await Promise.all([backend.stop(), frontend.stop()]);
+    rmSync(dbDir, { recursive: true, force: true });
+  }
+
+  try {
+    await run("./.venv/bin/alembic", ["upgrade", "head"], BACKEND, backendEnv);
+    await run("./.venv/bin/python", ["seed.py"], BACKEND, backendEnv);
+    if (build) await run("npm", ["run", "build"], FRONTEND, frontendEnv);
+    await backend.start();
+    await frontend.start({ clearCache: true });
+  } catch (error) {
+    await stop();
+    throw error;
+  }
 
   return {
     baseUrl: BASE_URL,
@@ -179,10 +193,7 @@ export async function startStack({ build = true } = {}) {
     dbPath: `${dbDir}/demo.db`,
     backend,
     frontend,
-    async stop() {
-      await Promise.all([backend.stop(), frontend.stop()]);
-      rmSync(dbDir, { recursive: true, force: true });
-    },
+    stop,
   };
 }
 

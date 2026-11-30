@@ -10,7 +10,8 @@ type Props = {
 };
 
 // The site's light/dark switch, in the site header and the character
-// window: one "Dark theme" toggle button (aria-pressed) in a form, no
+// window: one "Dark theme" toggle button (aria-pressed; the panel's has
+// its own name, see PANEL_NAME) in a form, no
 // client JavaScript. Both toggles follow the same cookie and
 // <html data-theme>, so flipping either updates the other.
 //
@@ -48,7 +49,7 @@ function ToggleButton({ variant, showsIn }: Props & { showsIn: Theme }) {
       {variant === "panel" ? (
         <>
           <MoonIcon />
-          <span className="cs-visually-hidden">Dark theme</span>
+          <span className="cs-visually-hidden">{PANEL_NAME}</span>
         </>
       ) : (
         "Dark theme"
@@ -56,6 +57,11 @@ function ToggleButton({ variant, showsIn }: Props & { showsIn: Theme }) {
     </button>
   );
 }
+
+// The panel button's accessible name. It differs from the header's
+// "Dark theme" so a screen reader's list of buttons doesn't hold the same
+// name twice; both still switch the whole site.
+const PANEL_NAME = "Dark theme (character window)";
 
 // Sized by the package's .cs__gear-button .cs-icon rule.
 function MoonIcon() {
