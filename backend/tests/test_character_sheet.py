@@ -118,6 +118,75 @@ def test_param_action_value_has_a_max_length(config):
     ]
 
 
+def test_too_long_text_gives_the_length_not_the_text(config):
+    set_action(config, {"kind": "param", "name": "stack", "value": "x" * 81})
+
+    assert issues_by_path(config) == {
+        "jobs.0.slots.core.action.value": "is 81 characters; the limit is 80"
+    }
+
+
+@pytest.mark.parametrize(
+    ("action", "field", "hint"),
+    [
+        (
+            {"kind": "anchor", "target": "#Contact"},
+            "target",
+            "use lowercase letters, digits and hyphens, starting with a letter or digit",
+        ),
+        (
+            {"kind": "link", "href": "//elsewhere.example"},
+            "href",
+            'must be a path on this site, starting with a single "/"',
+        ),
+        (
+            {"kind": "external", "href": "javascript:alert(1)"},
+            "href",
+            'must start with "http://" or "https://"',
+        ),
+        (
+            {"kind": "param", "name": "tab", "value": "x"},
+            "name",
+            "use lowercase letters, digits, underscores and hyphens, starting with a letter;"
+            ' "job", "tab" and "page" are taken by the panel',
+        ),
+    ],
+)
+def test_pattern_message_describes_the_rule_not_the_regex(config, action, field, hint):
+    set_action(config, action)
+
+    assert issues_by_path(config) == {f"jobs.0.slots.core.action.{field}": hint}
+
+
+def test_every_schema_pattern_has_a_hint():
+    # The schema copy comes from the package; an upgrade that adds or
+    # changes a pattern needs a sentence for it in PATTERN_HINTS.
+    patterns = set()
+
+    def collect(node):
+        if isinstance(node, dict):
+            if "pattern" in node:
+                patterns.add(node["pattern"])
+            for value in node.values():
+                collect(value)
+        elif isinstance(node, list):
+            for value in node:
+                collect(value)
+
+    collect(json.loads(character_sheet.SCHEMA_PATH.read_text(encoding="utf-8")))
+
+    assert patterns
+    assert patterns - character_sheet.PATTERN_HINTS.keys() == set()
+
+
+def test_pattern_without_a_hint_falls_back_without_the_regex():
+    [error] = Draft202012Validator({"pattern": "^[A-Z]+$"}).iter_errors("abc")
+
+    [issue] = character_sheet._explain(error)
+
+    assert (issue.message, issue.kind) == ("isn't in the format this field expects", "pattern")
+
+
 @pytest.mark.parametrize(
     "action",
     [
@@ -197,13 +266,55 @@ def test_top_level_schema_key_is_allowed(config):
     assert character_sheet.find_issues(config) == []
 
 
-def test_slot_action_without_kind_keeps_the_oneof_error(config):
-    # Every branch is still possible without a "kind", so none is picked.
+def test_slot_action_without_kind_lists_the_allowed_kinds(config):
+    # Every branch is still possible without a "kind", so none is picked;
+    # the issue names the missing key instead of echoing the object.
     set_action(config, {"href": "/"})
 
-    issues = character_sheet.find_issues(config)
+    assert issue_kinds(config) == [(["jobs", 0, "slots", "core", "action"], "required")]
+    assert issues_by_path(config) == {
+        "jobs.0.slots.core.action": 'needs a "kind": one of "anchor", "link", "external", "param", "none"'
+    }
 
-    assert [(issue.path[-1], issue.kind) for issue in issues] == [("action", "oneOf")]
+
+def const_branch(key, value, *also_required):
+    return {"properties": {key: {"const": value}}, "required": [key, *also_required]}
+
+
+@pytest.mark.parametrize(
+    ("branches", "instance"),
+    [
+        # Each branch pins a different key, so neither is the discriminator.
+        ([const_branch("kind", "x"), const_branch("b", "y")], {}),
+        # The second branch has no const at all.
+        ([const_branch("kind", "x"), {"required": ["b"]}], {}),
+        # The missing const key is inside a nested object, not on this one.
+        (
+            [
+                {"properties": {"inner": const_branch("kind", value)}, "required": ["inner"]}
+                for value in ("x", "y")
+            ],
+            {"inner": {}},
+        ),
+    ],
+    ids=["different-keys", "branch-without-const", "nested-key"],
+)
+def test_oneof_without_a_shared_missing_discriminator_keeps_the_oneof_error(branches, instance):
+    [error] = Draft202012Validator({"oneOf": branches}).iter_errors(instance)
+
+    issues = character_sheet._explain(error)
+
+    assert [(issue.path, issue.kind) for issue in issues] == [([], "oneOf")]
+
+
+def test_missing_discriminator_ignores_other_keys_every_branch_requires():
+    # "id" is missing from every branch too, but it has no const to pick by.
+    schema = {"oneOf": [const_branch("kind", "x", "id"), const_branch("kind", "y", "id")]}
+    [error] = Draft202012Validator(schema).iter_errors({})
+
+    [issue] = character_sheet._explain(error)
+
+    assert (issue.message, issue.kind) == ('needs a "kind": one of "x", "y"', "required")
 
 
 def test_unknown_keys_respect_pattern_properties_and_missing_properties():
@@ -245,12 +356,53 @@ def test_tooltip_string_item_reports_errors_from_the_string_branch(config):
     }
 
 
-def test_tooltip_item_of_neither_type_keeps_the_anyof_error(config):
+def test_tooltip_item_of_neither_type_names_the_allowed_types(config):
     config["jobs"][0]["slots"]["skills"]["tooltip"]["items"] = [5]
 
-    issues = character_sheet.find_issues(config)
+    assert issue_kinds(config) == [(["jobs", 0, "slots", "skills", "tooltip", "items", 0], "type")]
+    assert issues_by_path(config) == {
+        "jobs.0.slots.skills.tooltip.items.0": 'must be a string or an object with "label" and "value"'
+    }
 
-    assert [(issue.path[-1], issue.kind) for issue in issues] == [(0, "anyOf")]
+
+@pytest.mark.parametrize(
+    ("branch", "words"),
+    [
+        ({"type": "array"}, "a list"),
+        ({"type": "object"}, "an object"),
+        ({"type": ["string", "null"]}, 'of type ["string", "null"]'),
+    ],
+)
+def test_type_names_in_words(branch, words):
+    assert character_sheet._describe_type(branch) == words
+
+
+@pytest.mark.parametrize(
+    ("branches", "instance"),
+    [
+        # Two branches take a number and fail on something else, so neither
+        # is picked, and "must be a string" would be wrong.
+        (
+            [{"type": "string"}, {"type": "number", "minimum": 10}, {"type": "number", "maximum": 0}],
+            5,
+        ),
+        # The type errors are on a key inside the item, not on the item.
+        (
+            [
+                {"type": "object", "properties": {"a": {"type": "string"}}},
+                {"type": "object", "properties": {"a": {"type": "boolean"}}},
+            ],
+            {"a": 5},
+        ),
+    ],
+    ids=["some-branches-take-the-type", "nested-type-errors"],
+)
+def test_anyof_without_a_type_mismatch_on_every_branch_keeps_the_anyof_error(branches, instance):
+    [error] = Draft202012Validator({"anyOf": branches}).iter_errors(instance)
+
+    issues = character_sheet._explain(error)
+
+    assert [(issue.path, issue.kind) for issue in issues] == [([], "anyOf")]
 
 
 def test_issues_are_in_path_order_with_numeric_indexes(config):
@@ -394,13 +546,31 @@ def test_block_with_a_key_from_another_type_names_the_key(window_config):
     }
 
 
-def test_block_without_type_keeps_the_oneof_error(window_config):
+def test_block_without_type_lists_the_allowed_types(window_config):
     # As with a slot action without "kind": every branch is still possible.
     del gauges(window_config)["type"]
 
-    issues = character_sheet.find_issues(window_config)
+    assert issue_kinds(window_config) == [(["tabs", 0, "blocks", 0], "required")]
+    assert issues_by_path(window_config) == {
+        "tabs.0.blocks.0": f'needs a "type": one of {BLOCK_TYPES}'
+    }
 
-    assert [(issue.path, issue.kind) for issue in issues] == [(["tabs", 0, "blocks", 0], "oneOf")]
+
+def test_job_block_override_without_type_lists_the_allowed_types(window_config):
+    # Reached through $ref, so the branch schemas come from $defs.
+    del window_config["jobs"][0]["blocks"]["vitals"]["type"]
+
+    assert issues_by_path(window_config) == {
+        "jobs.0.blocks.vitals": f'needs a "type": one of {BLOCK_TYPES}'
+    }
+
+
+def test_row_action_without_kind_lists_the_allowed_kinds(window_config):
+    field_row(window_config)["action"] = {"href": "/writing"}
+
+    assert issues_by_path(window_config) == {
+        "tabs.0.blocks.2.rows.0.action": f'needs a "kind": one of {ROW_ACTION_KINDS}'
+    }
 
 
 def test_job_block_override_reports_errors_from_its_branch(window_config):
@@ -479,6 +649,12 @@ def test_gear_set_has_at_most_three_links(window_config):
     window_config["gearSet"]["links"] *= 4
 
     assert issue_kinds(window_config) == [(["gearSet", "links"], "maxItems")]
+
+
+def test_too_many_items_gives_the_count_not_the_list(window_config):
+    window_config["gearSet"]["links"] *= 4
+
+    assert issues_by_path(window_config) == {"gearSet.links": "has 4 items; the limit is 3"}
 
 
 @pytest.mark.parametrize("name", ["tab", "page"])

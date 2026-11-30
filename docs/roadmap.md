@@ -1348,10 +1348,11 @@
   from the branch its `type` or `kind` picked, including job overrides
   and detail windows (branches reached through `$ref`) and a row action
   inside a block (a union inside a union), and that param actions refuse
-  `tab` and `page`. `_explain` needed no change. Two messages stay
-  hard to read, as in 1.x: a block or action with no `type`/`kind` gives
+  `tab` and `page`. `_explain` needed no change. Two messages stayed
+  hard to read, as in 1.x: a block or action with no `type`/`kind` gave
   the generic oneOf message with the whole object, and `maxItems`,
-  `maxLength` and `pattern` messages echo the value or the raw regex.
+  `maxLength` and `pattern` messages echoed the value or the raw regex.
+  Fixed 2026-11-29 (below).
 
 - The home page and the admin preview as `CharacterWindow` (2026-11-28):
   `?tab=` and `?page=` pick the view, tab links keep the scroll position
@@ -1405,6 +1406,28 @@
   no-JS post (sets the cookie, keeps `?job=`/`?tab=`) and the JS call
   (its response carries the re-rendered `<html data-theme>`). Not seen
   in a browser here (none in the agent's container).
+
+- Plain config validator messages (2026-11-29), the two hard-to-read
+  ones left from the 2.0 tests. A block or action with no `type`/`kind`
+  now says `needs a "type": one of "gauges", "stats", ...` at the
+  object's path (kind `required`), found as the one key every oneOf
+  branch requires, pins with a `const` and lacks. `maxItems` and
+  `maxLength` give the count and the limit (`has 4 items; the limit is
+  3`) without echoing the value. A `pattern` gives a sentence from
+  `PATTERN_HINTS` in `app/services/character_sheet.py`, keyed by the
+  schema's four exact regexes; a test fails when a package upgrade
+  brings a pattern with no sentence, and an unknown one falls back to
+  "isn't in the format this field expects". Rejected: the schema's
+  `description`s (they say what a field is for, not what it allows) and
+  one generic "wrong format" message (loses the rule). Verified: backend
+  suite 295 tests, six mutations of the new logic all caught. Not seen
+  in the admin page itself, which shows `path: message` unchanged.
+  Two follow-ups in the same change (owner's ask): a tooltip item of
+  neither type now says `must be a string or an object with "label" and
+  "value"` (each branch's type in words, kind `type`), in place of "5 is
+  not valid under any of the given schemas"; and the param-name help in
+  `SlotActionFields` says "not job, tab or page", since 2.0 reserves all
+  three. Backend suite 300 tests, five more mutations caught.
 
 ## Next up (candidates, unordered)
 
