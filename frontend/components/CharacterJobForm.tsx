@@ -47,6 +47,7 @@ type Props = {
   unknownKeys: string[];
   deadAnchors: string[];
   deadParams: string[];
+  hiddenEndLinks: string[];
 };
 
 // The fields of one job edited most. updateCharacterJob writes them into
@@ -68,6 +69,7 @@ export function CharacterJobForm({
   unknownKeys,
   deadAnchors,
   deadParams,
+  hiddenEndLinks,
 }: Props) {
   const { state, pending, onSubmit } = useSaveAction(action);
   const note = describeStoredCopy(state && "saved" in state ? state.saved : stored, bundled);
@@ -383,6 +385,7 @@ export function CharacterJobForm({
         unknownKeys={unknownKeys}
         deadAnchors={deadAnchors}
         deadParams={deadParams}
+        hiddenEndLinks={hiddenEndLinks}
       />
       {note && <p className="form-help">{note}</p>}
 

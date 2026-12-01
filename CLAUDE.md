@@ -150,6 +150,7 @@ Frontend:
   `components/CharacterDefaultJobForm.tsx`, `components/CharacterWindowTextForm.tsx`,
   `components/SlotTooltipFields.tsx`,
   `components/SlotActionFields.tsx`,
+  `components/ThemeToggleForm.tsx`,
   `components/PortraitPicker.tsx`, `components/AutoRetry.tsx` (retries a
   page whose loads failed with `router.refresh()`) and the messages that
   read it, `components/FallbackNotice.tsx` and
@@ -193,8 +194,14 @@ Frontend:
   the root layout into `<html data-theme>`; no cookie follows
   `prefers-color-scheme`. Colors only through the `:root` tokens, which
   have dark values in two blocks of `globals.css` that must stay equal
-  (`lib/theme-css.test.ts`). `ThemeToggle` is a Server Component form;
-  it's the header's toggle and the character window's `gearSetEnd`.
+  (`lib/theme-css.test.ts`). Control borders (inputs, buttons drawn as
+  outlines) use `--control-border`, which keeps 3:1 on both papers;
+  `--rule-strong` is for rules and frames. `ThemeToggle` (a Server
+  Component reading the cookie, rendering `ThemeToggleForm`) is the
+  header's toggle and the character window's `gearSetEnd`. Its form
+  posts to the `POST /theme` route handler (`app/theme/route.ts`): with
+  JavaScript it sets `data-theme` at once and saves with `fetch`, so
+  nothing re-renders; without, a 303 goes back to the page.
 - Every page renders inside `Sheet` (`components/Sheet.tsx`: the sheet,
   an optional back link and ruled header, and a top `notice` slot, used for
   `FallbackNotice` from the `fallback` flags of `getContent()` and
@@ -262,7 +269,8 @@ Frontend:
   check that never runs hangs as "Expected" forever. (The `push: main`
   filters are fine; nothing waits on those runs.) Don't add a standalone
   `tsc` step, because `next build` type-checks after generating Next's own types.
-- `next/font/google` needs network access at build time.
+- Fonts are self-hosted (`next/font/local`, files in `app/fonts/`), so
+  builds need no font download. A new weight means adding its file.
 - Dependency ranges are open upward, and changed defaults have already
   broken things twice (Starlette's TestClient moving to `httpx2`,
   SQLAlchemy 2.1 switching drivers). When something breaks after a fresh

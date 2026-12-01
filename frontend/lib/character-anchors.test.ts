@@ -4,6 +4,7 @@ import {
   filterByStack,
   findDeadAnchors,
   findDeadParams,
+  findHiddenEndLinks,
   homeAnchorTargets,
   readStackParam,
   stackParamActive,
@@ -179,6 +180,34 @@ describe("findDeadParams", () => {
       "Web, About: ?tag= isn't read by the home page",
       "Data, Skills: ?stacks= isn't read by the home page",
     ]);
+  });
+});
+
+describe("findHiddenEndLinks", () => {
+  const link = (label: string, position?: "start" | "end") => ({
+    label,
+    ...(position ? { position } : {}),
+    action: { kind: "anchor" as const, target: "about" },
+  });
+
+  it("accepts links at the start, or with no position", () => {
+    const c = { ...config(job("Web", {})), gearSet: { links: [link("Mail"), link("Notes", "start")] } };
+    expect(findHiddenEndLinks(c)).toEqual([]);
+  });
+
+  it("reports end links in the shared gear set and every job's own, hidden ones included", () => {
+    const web = { ...job("Web", {}), gearSet: { hidden: true, links: [link("Résumé", "end")] } };
+    const data = { ...job("Data", {}), gearSet: { links: [link("Blog"), link("Feed", "end")] } };
+    const c = { ...config(web, data), gearSet: { links: [link("Contact", "end"), link("Mail")] } };
+    expect(findHiddenEndLinks(c)).toEqual([
+      "Shared gear set: Contact",
+      "Web's gear set: Résumé",
+      "Data's gear set: Feed",
+    ]);
+  });
+
+  it("is empty without gear sets", () => {
+    expect(findHiddenEndLinks(config(job("Web", {})))).toEqual([]);
   });
 });
 

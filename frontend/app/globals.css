@@ -4,6 +4,10 @@
    that carries nearly all emphasis, and a second accent (oxide) kept
    rare on purpose -- reserved for incident/debugging callouts so its
    scarcity itself reads as "pay attention here" in case-study content.
+   --control-border is for borders that show where a control is (inputs,
+   the header toggle): at least 3 to 1 on both papers (WCAG 1.4.11), which
+   light --rule-strong isn't. Rules and frames stay lighter, since they
+   only divide the page. lib/theme-css.test.ts checks the ratios.
    ------------------------------------------------------------------ */
 :root {
   --paper: #f6f6f3;
@@ -12,6 +16,7 @@
   --muted: #5b616b;
   --rule: #c9cdd3;
   --rule-strong: #9aa0a8;
+  --control-border: #80868f;
   --signal: #2f5fa3;
   --signal-soft: #eaf0f8;
   --oxide: #b5502c;
@@ -39,6 +44,7 @@
   --muted: #a0a7b1;
   --rule: #363b42;
   --rule-strong: #6b737d;
+  --control-border: #6b737d;
   --signal: #86aee6;
   --signal-soft: #1d2a3b;
   --oxide: #e8916f;
@@ -55,6 +61,7 @@
     --muted: #a0a7b1;
     --rule: #363b42;
     --rule-strong: #6b737d;
+    --control-border: #6b737d;
     --signal: #86aee6;
     --signal-soft: #1d2a3b;
     --oxide: #e8916f;
@@ -550,7 +557,7 @@ button:focus-visible {
   font-size: 0.9375rem;
   color: var(--signal);
   background: none;
-  border: 1px solid var(--rule-strong);
+  border: 1px solid var(--control-border);
   padding: 0.2rem 0.6rem;
   cursor: pointer;
   white-space: nowrap;
@@ -591,7 +598,7 @@ button:focus-visible {
 
 .form-input {
   width: 100%;
-  border: 1px solid var(--rule-strong);
+  border: 1px solid var(--control-border);
   background: var(--paper-raised);
   color: var(--ink);
   font-family: var(--font-body);

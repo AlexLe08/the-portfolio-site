@@ -1,8 +1,9 @@
 "use client"; // Error boundaries must be client components.
 
 import * as Sentry from "@sentry/nextjs";
-import { useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { ErrorNotice } from "@/components/ErrorNotice";
+import { themeFromCookieString } from "@/lib/theme";
 import "./globals.css";
 
 // Shown when the root layout itself fails, so it replaces the whole page
@@ -22,12 +23,26 @@ export default function GlobalError({
     Sentry.captureException(error);
   }, [error]);
 
+  // The saved theme, as the root layout would set it. Read from the
+  // cookie in the browser (the layout that reads it on the server is what
+  // failed); before that, as on the server, the device's setting applies.
+  const theme = useSyncExternalStore(
+    subscribeToNothing,
+    () => themeFromCookieString(document.cookie),
+    () => undefined,
+  );
+
   return (
-    <html lang="en">
+    <html lang="en" data-theme={theme}>
       <body>
         <title>Something went wrong</title>
         <ErrorNotice message="Something went wrong loading this page. It has been reported." retry={retry} />
       </body>
     </html>
   );
+}
+
+// The cookie only changes through the toggle, which this page doesn't show.
+function subscribeToNothing() {
+  return () => {};
 }

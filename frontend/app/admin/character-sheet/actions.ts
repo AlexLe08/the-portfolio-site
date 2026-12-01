@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { findUnknownKeys, parseConfig } from "@solution-nine/wol-character-panel";
 import { adminRequest } from "@/lib/admin-api";
 import { CACHE_TAGS } from "@/lib/cache-tags";
-import { findDeadAnchors, findDeadParams } from "@/lib/character-anchors";
+import { findDeadAnchors, findDeadParams, findHiddenEndLinks } from "@/lib/character-anchors";
 import type { components } from "@/lib/api-types";
 import bundledConfig from "@/lib/character-config.json";
 import { formText } from "@/lib/form-data";
@@ -19,7 +19,7 @@ import { revalidatePublic } from "@/lib/revalidate-public";
 // it doesn't read.
 export type CharacterSheetFormState =
   | { error: string; problems?: string[] }
-  | { saved: string; deadAnchors: string[]; deadParams: string[] }
+  | { saved: string; deadAnchors: string[]; deadParams: string[]; hiddenEndLinks: string[] }
   | null;
 
 type JsonObject = Record<string, unknown>;
@@ -389,6 +389,7 @@ async function saveConfig(config: JsonObject): Promise<CharacterSheetFormState> 
     saved: JSON.stringify(config),
     deadAnchors: findDeadAnchors(parsed),
     deadParams: findDeadParams(parsed),
+    hiddenEndLinks: findHiddenEndLinks(parsed),
   };
 }
 

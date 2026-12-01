@@ -103,13 +103,13 @@ blocked), and the form ignores its result either way.
 
 ## Things that only work with real internet access
 
-`next/font/google` (used in `app/layout.tsx` for the Geist font family)
-fetches and self-hosts the font files at build time. This requires the
-build environment to reach `fonts.googleapis.com` — true for Vercel's own
-build servers, not true in network-restricted environments (e.g. the
-sandbox used while originally building this project, which could not
-reach that domain). No action needed; noting it so a similar restriction
-doesn't cause confusion elsewhere later.
+Nothing in the build itself, since fonts became local files. IBM Plex
+used to come from `next/font/google`, which downloads the font files at
+build time; on 2026-11-28 that download failed on a Vercel preview build
+(24 Turbopack errors, "Can't resolve
+'@vercel/turbopack-next/internal/font/google/font'"). The latin files
+now live in `frontend/app/fonts/` (from Fontsource, OFL licenses beside
+them) and `app/layout.tsx` loads them with `next/font/local`.
 
 ## Rendering strategy
 

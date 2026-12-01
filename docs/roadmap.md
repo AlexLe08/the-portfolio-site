@@ -1429,38 +1429,53 @@
   `SlotActionFields` says "not job, tab or page", since 2.0 reserves all
   three. Backend suite 300 tests, five more mutations caught.
 
+- Theme and font follow-ups (2026-12-01), the small items left from the
+  light/dark work, in one PR. The 2.0 move is complete: the owner had
+  already saved the new default config in production.
+  - Control borders: a `--control-border` token (light `#80868f`, 3.4:1
+    on paper and 3.7:1 on raised paper; dark keeps `#6b737d`) for
+    `.form-input` and the header toggle, under WCAG 1.4.11's 3:1.
+    `--rule-strong` (2.4:1) stays for rules and frames, which only divide
+    the page; darkening it would have changed every card and title block.
+    `lib/theme-css.test.ts` checks the ratios in both themes.
+  - The toggle saves through a route handler, `POST /theme`
+    (`app/theme/route.ts`), instead of the `setTheme` Server Action, and
+    a client form (`ThemeToggleForm`) sets `<html data-theme>` at once,
+    then saves with `fetch`. That fixes the three rough edges from
+    review: focus stays on the toggle on a dark device's first press
+    (moved to the button that remains); nothing re-renders, so a
+    sleeping backend no longer holds the toggle on an admin page (69 ms
+    with the backend stopped), and a theme change can't queue an admin
+    Save behind it (actions run one at a time); with JavaScript off, the
+    post answers 303 back to the Referer (this site's only, else `/`),
+    so a reload is a GET. A cross-site post is a 403, as Server Actions
+    refuse one. Both toggles read `data-theme`, so they stay in step. A
+    failed save puts the saved theme back. Rejected: keeping the action
+    and calling it in the background (still a re-render and a queued
+    action) and writing the cookie in the browser (an existing
+    `httpOnly` cookie can't be overwritten from JavaScript).
+  - The cookie is no longer `httpOnly`, so `app/global-error.tsx` reads
+    the saved theme from `document.cookie` for its own `<html>` (Next's
+    docs: global-error doesn't get the app's theme on its own). All
+    writes are still the server's.
+  - Gear-set links at `position: "end"` are listed after saving and on
+    load (`findHiddenEndLinks`), like dead anchors: the home page puts
+    the theme toggle in that place, so they never show.
+  - IBM Plex is self-hosted with `next/font/local`: the latin woff2
+    files (Sans 400 to 700, Mono 400 and 500) from Fontsource 5.3.0, the
+    same subset Google serves, with their OFL licenses, in
+    `frontend/app/fonts/`. Builds no longer download fonts.
+  Verified: frontend tests 218 (15 of 15 mutations caught), and 13
+  checked steps on the demo stack (both toggles, focus, cookie, the
+  backend stopped, the end-link note in the JSON editor and job form,
+  no-JS post and reload, a cross-site 403, fonts from the site only,
+  border colors). Not seen: `global-error.tsx` itself, which only shows
+  when the root layout fails.
+
 ## Next up (candidates, unordered)
 
-- The rest of the 2.0 move, in order (planned 2026-11-27):
-  - The owner pastes the new default `lib/character-config.json` into
-    the JSON editor once its deploy is live (Render and Vercel on the
-    new commit), replacing the saved copy.
-- Light/dark follow-ups, if wanted:
-  - `app/global-error.tsx` draws its own `<html>` as a client component,
-    so it follows the device's setting, not the saved theme. It only
-    shows when the root layout itself fails.
-  - The window's `gearSetEnd` replaces a config's own `position: "end"`
-    gear-set link, so one saved in the JSON editor won't show. The
-    default config has none; the job form could warn about one.
-  - Light `--rule-strong` (input borders) is 2.4:1 on paper, under
-    WCAG's 3:1 for control boundaries. Dark is 3.7:1. Older than the
-    dark theme; a small token change of its own.
-  - A "use device setting" option, only if visitors ask for one: the
-    toggle would need a third state.
-  - Small rough edges, from review: a first press on a dark device (no
-    saved choice yet) drops keyboard focus once, since that button goes
-    away; the toggle waits for the page's re-render, so a sleeping
-    backend can hold it on an admin page; with JavaScript off, a reload
-    after toggling asks to resubmit the form. A tiny client island
-    (set `data-theme` at once, move focus) would cover the first two.
-- Self-host IBM Plex with `next/font/local` if the Google Fonts download
-  fails a build again. On 2026-11-28 a Vercel preview build of #110
-  failed with 24 Turbopack errors ("Can't resolve
-  '@vercel/turbopack-next/internal/font/google/font'"), which is how a
-  failed `next/font/google` download surfaces; main had built the same
-  code fine. The owner chose to redeploy that time. Self-hosting means
-  committing the Plex Sans (400, 500, 600, 700) and Mono (400, 500) latin
-  files and changing `app/layout.tsx`, as a PR of its own.
+- A "use device setting" theme option, only if visitors ask for one:
+  the toggle would need a third state.
 - A better character sheet editor (owner's idea, 2026-11-27): separate
   the values to fill in for the component instead of one JSON document,
   possibly as a companion editor component shipped with

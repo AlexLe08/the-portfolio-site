@@ -1,7 +1,7 @@
 import "server-only";
 import { findUnknownKeys, parseConfig } from "@solution-nine/wol-character-panel";
 import { adminApi } from "./admin-api";
-import { findDeadAnchors, findDeadParams } from "./character-anchors";
+import { findDeadAnchors, findDeadParams, findHiddenEndLinks } from "./character-anchors";
 import bundledConfig from "./character-config.json";
 
 // The character sheet as the admin pages edit it. Not getCharacterConfig():
@@ -34,5 +34,6 @@ export async function loadCharacterSheetForAdmin() {
     unknownKeys: clean ? findUnknownKeys(config, clean) : [],
     deadAnchors: clean ? findDeadAnchors(clean) : [],
     deadParams: clean ? findDeadParams(clean) : [],
+    hiddenEndLinks: clean ? findHiddenEndLinks(clean) : [],
   };
 }
