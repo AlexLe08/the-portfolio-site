@@ -36,13 +36,19 @@ export function themeFromCookieString(cookieString: string): Theme | undefined {
   return undefined;
 }
 
+// The hosts a request may call this site by, as Next's Server Action
+// origin check reads them: the first x-forwarded-host entry (the one a
+// proxy chain's first hop set) and the Host header.
+export function requestHosts(headers: Headers): string[] {
+  const forwarded = headers.get("x-forwarded-host")?.split(",")[0]?.trim();
+  return [forwarded, headers.get("host")?.trim()].filter((host): host is string => Boolean(host));
+}
+
 // Whether a URL (an Origin or Referer header) is on this site: its host is
-// the request's own (the Host header, or x-forwarded-host behind a proxy).
-// A malformed URL isn't.
-export function isSameSite(url: string, host: string | null): boolean {
-  if (!host) return false;
+// one of the request's own (requestHosts). A malformed URL isn't.
+export function isSameSite(url: string, hosts: string[]): boolean {
   try {
-    return new URL(url).host === host;
+    return hosts.includes(new URL(url).host);
   } catch {
     return false;
   }
@@ -52,8 +58,8 @@ export function isSameSite(url: string, host: string | null): boolean {
 // was on (the Referer), as an absolute URL without its #fragment, when
 // it's on this site; else the home page. Absolute because a bare path
 // could start with // and leave the site.
-export function themeReturnUrl(referer: string | null, host: string | null): string {
-  if (!referer || !isSameSite(referer, host)) return "/";
+export function themeReturnUrl(referer: string | null, hosts: string[]): string {
+  if (!referer || !isSameSite(referer, hosts)) return "/";
   const url = new URL(referer);
   url.hash = "";
   return url.href;

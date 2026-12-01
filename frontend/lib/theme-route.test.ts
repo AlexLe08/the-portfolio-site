@@ -82,6 +82,14 @@ describe("POST /theme", () => {
   it("checks the forwarded host behind a proxy", async () => {
     const proxied = { "x-forwarded-host": "portfolio.example", referer: "https://portfolio.example/" };
     expect((await post({ theme: "dark" }, { ...proxied, origin: "https://portfolio.example" })).status).toBe(303);
-    expect((await post({ theme: "dark" }, { ...proxied, origin: SITE })).status).toBe(403);
+    expect((await post({ theme: "dark" }, { ...proxied, origin: "https://other.example" })).status).toBe(403);
+  });
+
+  // As Next's Server Action check: the first hop of a proxy chain, or Host.
+  it("accepts the first forwarded host of a chain, or the Host header", async () => {
+    const chain = { "x-forwarded-host": "portfolio.example, edge.internal" };
+    expect((await post({ theme: "dark" }, { ...chain, origin: "https://portfolio.example" })).status).toBe(303);
+    expect((await post({ theme: "dark" }, { ...chain, origin: SITE })).status).toBe(303);
+    expect((await post({ theme: "dark" }, { ...chain, origin: "https://edge.internal" })).status).toBe(403);
   });
 });

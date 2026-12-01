@@ -1,5 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { isSameSite, readTheme, THEME_COOKIE, THEME_COOKIE_MAX_AGE, themeReturnUrl } from "@/lib/theme";
+import {
+  isSameSite,
+  readTheme,
+  requestHosts,
+  THEME_COOKIE,
+  THEME_COOKIE_MAX_AGE,
+  themeReturnUrl,
+} from "@/lib/theme";
 
 // POST /theme: the theme toggle's form (components/ThemeToggleForm.tsx)
 // saves the visitor's light/dark choice here. Public on purpose: it only
@@ -13,17 +20,17 @@ import { isSameSite, readTheme, THEME_COOKIE, THEME_COOKIE_MAX_AGE, themeReturnU
 // without, the browser posts and follows the 303 back to the page (a GET,
 // so reloading it doesn't ask to resubmit the form).
 export async function POST(request: NextRequest) {
-  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
+  const hosts = requestHosts(request.headers);
   // Another site's form can't change the setting; browsers send Origin on
   // every POST, and Server Actions refuse the same way.
   const origin = request.headers.get("origin");
-  if (origin !== null && !isSameSite(origin, host)) {
+  if (origin !== null && !isSameSite(origin, hosts)) {
     return new NextResponse(null, { status: 403 });
   }
 
   const response = new NextResponse(null, {
     status: 303,
-    headers: { Location: themeReturnUrl(request.headers.get("referer"), host) },
+    headers: { Location: themeReturnUrl(request.headers.get("referer"), hosts) },
   });
   const form = await request.formData().catch(() => null);
   const theme = readTheme(form?.get("theme"));

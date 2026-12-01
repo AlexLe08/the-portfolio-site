@@ -50,16 +50,14 @@ export function ThemeToggleForm({ variant, saved }: Props) {
     refocus.current = event.currentTarget.contains(document.activeElement);
     root.setAttribute("data-theme", next);
 
-    const body = new FormData();
-    body.set("theme", next);
-    try {
-      // The route answers with a redirect for the no-JavaScript form; not
-      // following it skips loading the page again.
-      const response = await fetch(THEME_ROUTE, { method: "POST", body, redirect: "manual" });
-      if (response.type === "opaqueredirect" || response.ok) return;
-    } catch {
-      // Offline or unreachable: handled below.
-    }
+    // After any save still on its way, so two quick presses (on either
+    // toggle) reach the server in order and the last one wins.
+    const saving = saves.then(() => save(next));
+    saves = saving.then(
+      () => undefined,
+      () => undefined,
+    );
+    if (await saving) return;
     // Not saved: show the saved theme again, unless another press has
     // changed it since.
     if (root.getAttribute("data-theme") !== next) return;
@@ -79,6 +77,31 @@ export function ThemeToggleForm({ variant, saved }: Props) {
       {!theme && <ToggleButton variant={variant} showsIn="dark" />}
     </form>
   );
+}
+
+// The saves still on their way, one after another, shared by every toggle
+// on the page.
+let saves: Promise<void> = Promise.resolve();
+
+// Saves the theme through /theme; whether it was saved.
+async function save(theme: Theme): Promise<boolean> {
+  const body = new FormData();
+  body.set("theme", theme);
+  try {
+    const response = await fetch(THEME_ROUTE, {
+      method: "POST",
+      body,
+      // The route answers the no-JavaScript form with a redirect; not
+      // following it skips loading the page again.
+      redirect: "manual",
+      // Finishes even if the page is left right after the press.
+      keepalive: true,
+    });
+    return response.type === "opaqueredirect" || response.ok;
+  } catch {
+    // Offline or unreachable.
+    return false;
+  }
 }
 
 // <html data-theme> as the store: set by the root layout from the cookie,

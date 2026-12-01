@@ -1448,9 +1448,12 @@
     with the backend stopped), and a theme change can't queue an admin
     Save behind it (actions run one at a time); with JavaScript off, the
     post answers 303 back to the Referer (this site's only, else `/`),
-    so a reload is a GET. A cross-site post is a 403, as Server Actions
-    refuse one. Both toggles read `data-theme`, so they stay in step. A
-    failed save puts the saved theme back. Rejected: keeping the action
+    so a reload is a GET. A cross-site post is a 403, with the hosts
+    Next's Server Action check accepts (the first `x-forwarded-host`
+    entry, or `Host`). Both toggles read `data-theme`, so they stay in
+    step. Saves go out one at a time, in order (two quick presses can't
+    land reversed), with `keepalive` (a save survives leaving the page);
+    a failed one puts the saved theme back. Rejected: keeping the action
     and calling it in the background (still a re-render and a queued
     action) and writing the cookie in the browser (an existing
     `httpOnly` cookie can't be overwritten from JavaScript).
@@ -1465,17 +1468,22 @@
     files (Sans 400 to 700, Mono 400 and 500) from Fontsource 5.3.0, the
     same subset Google serves, with their OFL licenses, in
     `frontend/app/fonts/`. Builds no longer download fonts.
-  Verified: frontend tests 218 (15 of 15 mutations caught), and 13
+  Verified: frontend tests, 19 of 19 mutations caught, and 13
   checked steps on the demo stack (both toggles, focus, cookie, the
   backend stopped, the end-link note in the JSON editor and job form,
   no-JS post and reload, a cross-site 403, fonts from the site only,
   border colors). Not seen: `global-error.tsx` itself, which only shows
-  when the root layout fails.
+  when the root layout fails, and the save queue under two quick presses
+  (no step presses twice before the first save returns).
 
 ## Next up (candidates, unordered)
 
 - A "use device setting" theme option, only if visitors ask for one:
   the toggle would need a third state.
+- `.portrait-picker__upload` (a clickable upload tile on the job form)
+  is bordered with `--rule`, under 3:1 like the inputs were; the checked
+  tile uses `--signal`. Move the unchecked border to `--control-border`
+  (found in review of the theme follow-ups).
 - A better character sheet editor (owner's idea, 2026-11-27): separate
   the values to fill in for the component instead of one JSON document,
   possibly as a companion editor component shipped with
