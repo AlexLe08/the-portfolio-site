@@ -16,6 +16,9 @@ type Props = {
   // Param actions whose parameter the home page doesn't read (see
   // findDeadParams), likewise.
   deadParams?: string[];
+  // Gear-set links at the row's end, where the theme toggle shows instead
+  // (see findHiddenEndLinks), likewise.
+  hiddenEndLinks?: string[];
 };
 
 // What a character sheet save reports, shared by the form and the raw JSON
@@ -26,6 +29,7 @@ export function CharacterSheetSaveStatus({
   unknownKeys = [],
   deadAnchors = [],
   deadParams = [],
+  hiddenEndLinks = [],
 }: Props) {
   const saved = state && "saved" in state ? state : null;
   const problems = state && "problems" in state ? state.problems : undefined;
@@ -34,6 +38,7 @@ export function CharacterSheetSaveStatus({
     saved || unknownKeys.every((key) => problems?.includes(key)) ? [] : unknownKeys;
   const brokenAnchors = saved ? saved.deadAnchors : deadAnchors;
   const unreadParams = saved ? saved.deadParams : deadParams;
+  const endLinks = saved ? saved.hiddenEndLinks : hiddenEndLinks;
   return (
     <>
       {/* The list goes inside the alert, so it's read out with the error. */}
@@ -68,6 +73,15 @@ export function CharacterSheetSaveStatus({
           changes the address. The home page reads {STACK_PARAM}, which filters the projects by a
           stack tag:
           <ProblemList items={unreadParams} />
+        </StatusMessage>
+      )}
+      {/* Saved anyway: another site using the package would show them. */}
+      {endLinks.length > 0 && !pending && (
+        <StatusMessage tone="info">
+          These gear-set links are placed at the end of the row, where the home page shows the theme
+          toggle instead, so they don&rsquo;t appear. Move them to the start (remove{" "}
+          <code>&quot;position&quot;: &quot;end&quot;</code> in the JSON editor):
+          <ProblemList items={endLinks} />
         </StatusMessage>
       )}
     </>

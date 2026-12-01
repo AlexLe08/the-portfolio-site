@@ -125,7 +125,7 @@ describe("updateCharacterSheet", () => {
     const result = await updateCharacterSheet(null, form({ config: JSON.stringify(stored) }));
 
     expect(sent()).toEqual(stored);
-    expect(result).toEqual({ saved: JSON.stringify(stored), deadAnchors: [], deadParams: [] });
+    expect(result).toEqual({ saved: JSON.stringify(stored), deadAnchors: [], deadParams: [], hiddenEndLinks: [] });
     expect(revalidatePublic).toHaveBeenCalledWith("character-sheet");
     expect(refresh).toHaveBeenCalledOnce();
   });
@@ -141,6 +141,19 @@ describe("updateCharacterSheet", () => {
       deadAnchors: [expect.stringContaining("nowhere")],
       deadParams: [expect.stringContaining("unused")],
     });
+  });
+
+  // Saved anyway; the home page puts the theme toggle in that place.
+  it("lists gear-set links at the end of the row", async () => {
+    const stored = {
+      ...config(),
+      gearSet: { links: [{ label: "Contact", position: "end", action: { kind: "anchor", target: "projects" } }] },
+    };
+
+    const result = await updateCharacterSheet(null, form({ config: JSON.stringify(stored) }));
+
+    expect(sent()).toEqual(stored);
+    expect(result).toMatchObject({ hiddenEndLinks: ["Shared gear set: Contact"] });
   });
 
   it.each([

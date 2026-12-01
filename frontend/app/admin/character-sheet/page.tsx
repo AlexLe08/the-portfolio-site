@@ -67,7 +67,7 @@ export default async function AdminCharacterSheetPage({
   searchParams,
 }: PageProps<"/admin/character-sheet">) {
   const [
-    { parsed, bundled, stored, unknownKeys, deadAnchors, deadParams },
+    { parsed, bundled, stored, unknownKeys, deadAnchors, deadParams, hiddenEndLinks },
     { job: jobParam, removed },
     uploads,
     tags,
@@ -169,6 +169,7 @@ export default async function AdminCharacterSheetPage({
         unknownKeys={unknownKeys}
         deadAnchors={deadAnchors}
         deadParams={deadParams}
+        hiddenEndLinks={hiddenEndLinks}
       />
 
       {/* A separate form: nested in the job's form, it would submit it. */}

@@ -39,6 +39,37 @@ describe("dark theme tokens", () => {
   });
 });
 
+// WCAG 2.x relative luminance and contrast ratio of two #rrggbb colors.
+function luminance(hex: string): number {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contrast(a: string, b: string): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+// Control borders show where an input or button is, so WCAG 1.4.11 asks
+// for 3:1 against what's around them: the page and the raised form paper.
+// (A pressed toggle's border is --signal.)
+describe("control borders", () => {
+  it.each([
+    ["light", ":root"],
+    ["dark", ':root[data-theme="dark"]'],
+  ])("reach 3:1 on both papers in %s", (_, selector) => {
+    const tokens = declarations(selector);
+    const border = tokens.get("--control-border");
+    expect(border, "--control-border").toMatch(/^#[0-9a-f]{6}$/i);
+    for (const paper of ["--paper", "--paper-raised"]) {
+      expect(contrast(border!, tokens.get(paper)!), paper).toBeGreaterThanOrEqual(3);
+    }
+  });
+});
+
 // With no saved choice, ThemeToggle draws both states of its button and
 // relies on these rules to hide one, JavaScript or not.
 describe("theme toggle hide rules", () => {

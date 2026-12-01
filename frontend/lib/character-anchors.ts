@@ -127,6 +127,22 @@ export function findDeadAnchors(config: CharacterPanelConfig): string[] {
   });
 }
 
+// Gear-set links placed at the row's end (position "end"), which the home
+// page never shows: it fills that place with the theme toggle (HomeView's
+// gearSetEnd), and the package draws an end link only when the host
+// passes none. The shared gear set's, then each job's own, hidden ones
+// and drafts' included, like the checks above. Reported, not refused: the
+// config is valid, and another host would show the link.
+export function findHiddenEndLinks(config: CharacterPanelConfig): string[] {
+  const owners = [
+    { name: "Shared gear set", gearSet: config.gearSet },
+    ...config.jobs.map((job) => ({ name: `${job.name}'s gear set`, gearSet: job.gearSet })),
+  ];
+  return owners.flatMap(({ name, gearSet }) =>
+    (gearSet?.links ?? []).filter((link) => link.position === "end").map((link) => `${name}: ${link.label}`),
+  );
+}
+
 // Param actions whose name the home page doesn't read, so clicking them
 // only changes the URL. Reported like dead anchors: the config is valid,
 // and the package allows any name for other hosts.

@@ -15,11 +15,12 @@ type Props = {
   unknownKeys: string[];
   deadAnchors: string[];
   deadParams: string[];
+  hiddenEndLinks: string[];
 };
 
 // The whole config as raw JSON, matching PUT /character-sheet, which
 // replaces the document. CharacterJobForm covers the common edits.
-export function CharacterSheetEditor({ action, value, bundled, stored, unknownKeys, deadAnchors, deadParams }: Props) {
+export function CharacterSheetEditor({ action, value, bundled, stored, unknownKeys, deadAnchors, deadParams, hiddenEndLinks }: Props) {
   const { state, pending, onSubmit } = useSaveAction(action);
   const note = describeStoredCopy(state && "saved" in state ? state.saved : stored, bundled);
 
@@ -53,6 +54,7 @@ export function CharacterSheetEditor({ action, value, bundled, stored, unknownKe
         unknownKeys={unknownKeys}
         deadAnchors={deadAnchors}
         deadParams={deadParams}
+        hiddenEndLinks={hiddenEndLinks}
       />
 
       <div className="form-actions">
