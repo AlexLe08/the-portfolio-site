@@ -19,9 +19,12 @@ if (!target) {
 }
 
 const stack = await startStack({ build: !args.includes("--no-build") });
-const browser = await chromium.launch();
-const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+// Everything after startStack() is inside the try, so a browser that fails
+// to launch still stops the servers holding ports 3000 and 8000.
+let browser;
 try {
+  browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   if (target.startsWith("/admin")) await login(page, stack);
   await page.goto(`${stack.baseUrl}${target}`, { waitUntil: "networkidle" });
   // Admin pages stream: the load event can fire while app/admin/loading.tsx
@@ -32,6 +35,6 @@ try {
   await page.screenshot({ path: out, fullPage: true });
   console.log(out);
 } finally {
-  await browser.close();
+  await browser?.close();
   await stack.stop();
 }
