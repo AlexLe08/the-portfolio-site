@@ -1475,6 +1475,22 @@
   border colors). Not seen: `global-error.tsx` itself, which only shows
   when the root layout fails, and the save queue under two quick presses
   (no step presses twice before the first save returns).
+- Home title block toggle: the name, positioning line, three facts and
+  `home.intro` are hidden by default now that the character sheet
+  carries that information, and kept (not deleted) as a fallback in case
+  the sheet breaks or needs time to update. The switch is a site-content
+  key, `home.title_block` (`shown` | `hidden`), set by radio buttons at
+  the top of `/admin/content` (`ContentField` takes `options`). Reusing
+  `site_content` needed no backend change or migration and gets the
+  content cache and revalidation for free; a field in the character
+  config was out because the package's schema is closed, and a settings
+  table was a migration for one flag. Only `hidden` hides the block, so a
+  bad saved value shows it. While hidden, the page keeps a visually
+  hidden `<h1>` (the window renders no heading). The built-in value is
+  `hidden`, so during a backend outage the block stays hidden even if it
+  was switched on. Verified: frontend tests (the one mutation caught) and
+  the demo stack (save Shown, then Hidden, home page follows on the visit
+  after the stale one, one `h1` each time).
 
 ## Next up (candidates, unordered)
 

@@ -3,7 +3,7 @@ import { unstable_cache } from "next/cache";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, apiBaseUrl } from "./api";
 import { CACHE_TAGS } from "./cache-tags";
-import { FALLBACK_CONTENT, fetchContent, getContent } from "./content";
+import { FALLBACK_CONTENT, fetchContent, getContent, showsTitleBlock, TITLE_BLOCK_CHOICES } from "./content";
 
 // A deploy's commit, set before the modules under test read it.
 vi.hoisted(() => {
@@ -108,5 +108,29 @@ describe("getContent", () => {
     expect(result).toEqual({ content: FALLBACK_CONTENT, fallback: true });
     expect(Sentry.captureException).not.toHaveBeenCalled();
     expect(console.error).toHaveBeenCalled();
+  });
+});
+
+describe("showsTitleBlock", () => {
+  const withSetting = (value: string) => ({ ...FALLBACK_CONTENT, "home.title_block": value });
+
+  it("hides the block only for the saved value hidden", () => {
+    expect(showsTitleBlock(withSetting("hidden"))).toBe(false);
+    expect(showsTitleBlock(withSetting("shown"))).toBe(true);
+  });
+
+  it("shows the block for any other value, so a bad save never hides who this is", () => {
+    expect(showsTitleBlock(withSetting("Hidden"))).toBe(true);
+    expect(showsTitleBlock(withSetting(""))).toBe(true);
+  });
+
+  it("is hidden by the built-in setting, as on the live site", () => {
+    expect(showsTitleBlock(FALLBACK_CONTENT)).toBe(false);
+  });
+
+  it("offers exactly the values it reads", () => {
+    const values = TITLE_BLOCK_CHOICES.map((choice) => choice.value);
+    expect(values).toEqual(["shown", "hidden"]);
+    expect(values).toContain(FALLBACK_CONTENT["home.title_block"]);
   });
 });

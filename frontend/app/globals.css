@@ -731,6 +731,18 @@ button:focus-visible {
   outline-offset: 2px;
 }
 
+/* A radio group laid out like a single field: no fieldset frame. */
+.form-choices {
+  border: 0;
+  padding: 0;
+  margin: 0 0 1.25rem;
+  min-inline-size: 0;
+}
+
+.form-choices .form-check {
+  margin-bottom: 0.75rem;
+}
+
 /* Portrait picker: "No portrait", a grid of uploads, then a pasted URL,
    all one radio group. The picked tile takes the signal border. */
 .portrait-picker {
