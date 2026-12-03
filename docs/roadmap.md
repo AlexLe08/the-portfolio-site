@@ -1491,6 +1491,20 @@
   was switched on. Verified: frontend tests (the one mutation caught) and
   the demo stack (save Shown, then Hidden, home page follows on the visit
   after the stale one, one `h1` each time).
+- `scripts/cleanup-merged.sh` handles squash merges. It only checked
+  ancestry, so every squash-merged branch looked unmerged and was kept
+  (PRs #115 and #116 left theirs). Now a `[gone]` branch also qualifies
+  when its whole change (`git diff` from the merge-base, hashed with
+  `git patch-id --stable`) matches a commit on `origin/main` since then.
+  It stays local and read-only, and keeps any branch with commits added
+  after the merge. Chosen over comparing trees (breaks once anything
+  else lands on main) and asking GitHub through `gh` (network, auth, and
+  a separate check for post-merge commits). Output now says `merged` or
+  `squash-merged`. Verified on a throwaway repo (merge commit, squash
+  after another PR, worktree removal deleted; post-merge commit, unmerged,
+  open upstream, no commits, and a squash beside a later main edit kept;
+  the old script deleted only the merge-commit branch) and a dry run here,
+  which found both leftovers, each identical to its squash commit.
 
 ## Next up (candidates, unordered)
 

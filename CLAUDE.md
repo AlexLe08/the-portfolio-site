@@ -76,8 +76,8 @@ retyping the commands they wrap; each explains itself in its header:
 - `scripts/wait-for-backend.sh [sha]`: after a merge, waits until
   production's backend matches (default: `origin/main`).
 - `scripts/cleanup-merged.sh [--apply]`: after a merge, removes local
-  branches and worktrees whose remote is gone and that are merged. Dry
-  run by default.
+  branches and worktrees whose remote is gone and that are merged
+  (merge commit or squash). Dry run by default.
 - `scripts/new-worktree.sh <branch>`: next task's worktree from
   `origin/main`, with no upstream (so a bare `git push` can't hit `main`),
   then `setup-worktree.sh`.
