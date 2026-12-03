@@ -17,7 +17,7 @@ import {
   stackParamActive,
 } from "@/lib/character-anchors";
 import { renderLink, renderPortrait } from "@/lib/character-render";
-import type { ContentKey, SiteContent } from "@/lib/content";
+import { showsTitleBlock, type ContentKey, type SiteContent } from "@/lib/content";
 import type { ProjectSummary } from "@/lib/projects";
 
 // The title block's facts row: fixed labels, editable values.
@@ -77,24 +77,32 @@ export function HomeView({ config, job, content, projects, basePath, stack, tab,
         />
       }
     >
-      <div className="title-block">
-        <div className="title-block__heading">
-          <h1 className="title-block__name">Alexander Le</h1>
-          <p className="title-block__role">{content["home.role"]}</p>
-        </div>
-        <div className="title-block__facts">
-          {FACTS.map(({ label, key }) => (
-            <div className="title-block__fact" key={key}>
-              <div className="title-block__fact-label">{label}</div>
-              <div className="title-block__fact-value">{content[key]}</div>
+      {showsTitleBlock(content) ? (
+        <>
+          <div className="title-block">
+            <div className="title-block__heading">
+              <h1 className="title-block__name">Alexander Le</h1>
+              <p className="title-block__role">{content["home.role"]}</p>
             </div>
-          ))}
-        </div>
-      </div>
+            <div className="title-block__facts">
+              {FACTS.map(({ label, key }) => (
+                <div className="title-block__fact" key={key}>
+                  <div className="title-block__fact-label">{label}</div>
+                  <div className="title-block__fact-value">{content[key]}</div>
+                </div>
+              ))}
+            </div>
+          </div>
 
-      <div className="intro home-intro">
-        <Markdown>{content["home.intro"]}</Markdown>
-      </div>
+          <div className="intro home-intro">
+            <Markdown>{content["home.intro"]}</Markdown>
+          </div>
+        </>
+      ) : (
+        // The character window names nobody in a heading, so the page keeps
+        // its h1 for screen readers and the document outline.
+        <h1 className="visually-hidden">Alexander Le</h1>
+      )}
 
       {sections.map((slot) => (
         <section key={slot.id} aria-labelledby={`${slot.id}-heading`}>

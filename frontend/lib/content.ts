@@ -9,9 +9,11 @@ import { CACHE_TAGS, PUBLIC_LOAD_TIMEOUT_MS, publicCache } from "./cache-tags";
 // PUT /content/{key}, update it here too so an outage doesn't show old copy.
 //
 // Keys ending in "intro" are rendered as markdown (links, paragraphs).
-// The rest are short labels rendered as plain text.
+// home.title_block is a setting (see TITLE_BLOCK_CHOICES). The rest are
+// short labels rendered as plain text.
 export const FALLBACK_CONTENT = {
   "site.description": "Full-stack case studies and projects.",
+  "home.title_block": "hidden",
   "home.role":
     "Software engineer building technology for e-commerce and healthcare. TypeScript and Python, with four years of production React at CVS Health.",
   "home.fact.role": "Software Engineer",
@@ -25,6 +27,20 @@ export const FALLBACK_CONTENT = {
 
 export type ContentKey = keyof typeof FALLBACK_CONTENT;
 export type SiteContent = Record<ContentKey, string>;
+
+// Whether the home page shows its title block (name, home.role, the facts)
+// and home.intro, or leaves that to the character sheet. Kept as a setting
+// rather than deleted so the block can come back while the sheet is broken.
+export const TITLE_BLOCK_CHOICES = [
+  { value: "shown", label: "Shown" },
+  { value: "hidden", label: "Hidden (the character sheet introduces you)" },
+] as const;
+
+// Only "hidden" hides it: any other saved value shows the block, so a bad
+// value errs toward the page saying who this is.
+export function showsTitleBlock(content: SiteContent): boolean {
+  return content["home.title_block"] !== "hidden";
+}
 
 export type ContentResult = {
   content: SiteContent;

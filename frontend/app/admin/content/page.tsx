@@ -2,7 +2,7 @@ import { updateContent } from "./actions";
 import { ContentField } from "@/components/ContentField";
 import { Sheet } from "@/components/Sheet";
 import { adminLoad } from "@/lib/admin-api";
-import { FALLBACK_CONTENT, type ContentKey } from "@/lib/content";
+import { FALLBACK_CONTENT, TITLE_BLOCK_CHOICES, type ContentKey } from "@/lib/content";
 
 export const metadata = {
   title: "Site content",
@@ -12,6 +12,8 @@ export const metadata = {
 // describing it here fails the build.
 const DESCRIPTIONS: Record<ContentKey, string> = {
   "site.description": "Search-result and link-preview description",
+  "home.title_block":
+    "Home page title block and introduction (your name, the positioning line, the three facts, and home.intro). Hide it while the character sheet introduces you; show it again if the sheet breaks or needs time to update",
   "home.role": "Positioning line under your name on the home page",
   "home.fact.role": "Home page fact: role",
   "home.fact.location": "Home page fact: location",
@@ -40,6 +42,7 @@ export default async function AdminContentPage() {
           value={stored[key] ?? FALLBACK_CONTENT[key]}
           fallback={FALLBACK_CONTENT[key]}
           isSet={key in stored}
+          options={key === "home.title_block" ? TITLE_BLOCK_CHOICES : undefined}
         />
       ))}
     </Sheet>
