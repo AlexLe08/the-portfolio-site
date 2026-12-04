@@ -1505,15 +1505,15 @@
   open upstream, no commits, and a squash beside a later main edit kept;
   the old script deleted only the merge-commit branch) and a dry run here,
   which found both leftovers, each identical to its squash commit.
+- The job form's portrait upload tiles (`.portrait-picker__upload`) use
+  `--control-border` for the unchecked border instead of `--rule`, which
+  was under 3:1 on both papers like the inputs were (found in review of
+  the theme follow-ups). The checked tile keeps `--signal`.
 
 ## Next up (candidates, unordered)
 
 - A "use device setting" theme option, only if visitors ask for one:
   the toggle would need a third state.
-- `.portrait-picker__upload` (a clickable upload tile on the job form)
-  is bordered with `--rule`, under 3:1 like the inputs were; the checked
-  tile uses `--signal`. Move the unchecked border to `--control-border`
-  (found in review of the theme follow-ups).
 - A better character sheet editor (owner's idea, 2026-11-27): separate
   the values to fill in for the component instead of one JSON document,
   possibly as a companion editor component shipped with

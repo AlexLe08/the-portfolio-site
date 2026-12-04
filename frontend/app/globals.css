@@ -768,7 +768,7 @@ button:focus-visible {
   gap: 0.4rem;
   height: 100%;
   padding: 0.5rem;
-  border: 1px solid var(--rule);
+  border: 1px solid var(--control-border);
   cursor: pointer;
 }
 
