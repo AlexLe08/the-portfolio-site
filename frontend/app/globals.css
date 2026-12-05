@@ -80,9 +80,14 @@
   margin: 0;
 }
 
+/* In-page jumps (the character sheet's #anchor slots and stack filters)
+   glide instead of snapping. data-scroll-behavior="smooth" on <html>
+   (app/layout.tsx) has Next turn this off for page-to-page navigation,
+   so a new page still starts at its top at once. */
 html {
   height: 100%;
   scroll-padding-top: env(safe-area-inset-top, 0px);
+  scroll-behavior: smooth;
 }
 
 html,
@@ -127,6 +132,10 @@ button:focus-visible {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
   * {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
@@ -304,13 +313,22 @@ button:focus-visible {
   background: var(--rule-strong);
 }
 
-/* The home page's project list, from its rule down. At least a window
-   tall (less the rule's scroll-margin-top), so a jump to #projects can
-   bring the rule to the top even when ?stack= leaves one project. The
-   rule's top margin collapses through, so the height starts at the rule.
-   100vh is the largest viewport on mobile, so it's enough with the
+/* The home page's sections: the project list, then the job's own. The
+   last, from its rule down, is at least a window tall (less the rule's
+   scroll-margin-top), so a jump to any of them can bring its rule to the
+   top, however short the sections below it (or ?stack= leaves the list).
+   The rule's top margin collapses through, so the height starts at the
+   rule. 100vh is the largest viewport on mobile, so it's enough with the
    toolbars shown or hidden. */
-.projects-section {
+/* A jump to #projects (a stack filter, or the projects slot) stops with
+   the rule halfway down the window: the list's top and the filter message
+   come into view while the lower half of the character sheet stays on
+   screen, instead of scrolling it away. */
+.section-rule--projects {
+  scroll-margin-top: 50vh;
+}
+
+.home-section:last-child {
   min-height: calc(100vh - 1.5rem);
 }
 

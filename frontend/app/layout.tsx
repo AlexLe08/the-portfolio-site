@@ -45,7 +45,14 @@ export const metadata: Metadata = {
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const theme = readTheme((await cookies()).get(THEME_COOKIE)?.value);
   return (
-    <html lang="en" className={`${plexSans.variable} ${plexMono.variable}`} data-theme={theme}>
+    <html
+      lang="en"
+      className={`${plexSans.variable} ${plexMono.variable}`}
+      data-theme={theme}
+      // globals.css scrolls smoothly; this has Next skip that for route
+      // changes, so only in-page jumps glide.
+      data-scroll-behavior="smooth"
+    >
       <body>
         <SiteHeader />
         {children}

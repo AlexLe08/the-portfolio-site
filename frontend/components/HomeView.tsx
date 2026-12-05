@@ -5,6 +5,7 @@ import { jobHref, withQuery, type CharacterPanelConfig, type Job } from "@soluti
 import { CharacterWindow } from "@solution-nine/wol-character-panel/react";
 import { ProjectsUnavailable } from "@/components/ProjectsUnavailable";
 import { Sheet } from "@/components/Sheet";
+import { SmoothTargetLink } from "@/components/SmoothTargetLink";
 import { StackTags } from "@/components/StackTags";
 import { StatusMessage } from "@/components/StatusMessage";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -104,21 +105,11 @@ export function HomeView({ config, job, content, projects, basePath, stack, tab,
         <h1 className="visually-hidden">Alexander Le</h1>
       )}
 
-      {sections.map((slot) => (
-        <section key={slot.id} aria-labelledby={`${slot.id}-heading`}>
-          <div className="section-rule" id={slot.id}>
-            <h2 className="section-rule__label" id={`${slot.id}-heading`}>
-              {slot.label}
-            </h2>
-          </div>
-          <div className="intro job-section">
-            <Markdown>{job.sections?.[slot.id]}</Markdown>
-          </div>
-        </section>
-      ))}
-
-      <section className="projects-section" aria-labelledby={`${PROJECTS_ANCHOR}-heading`}>
-        <div className="section-rule" id={PROJECTS_ANCHOR}>
+      {/* The project list comes first, right under the character sheet, so
+          a stack filter changes it in view instead of scrolling the sheet
+          away behind the job's sections, which follow it. */}
+      <section className="home-section" aria-labelledby={`${PROJECTS_ANCHOR}-heading`}>
+        <div className="section-rule section-rule--projects" id={PROJECTS_ANCHOR}>
           <h2 className="section-rule__label" id={`${PROJECTS_ANCHOR}-heading`}>
             Projects
           </h2>
@@ -132,7 +123,7 @@ export function HomeView({ config, job, content, projects, basePath, stack, tab,
             {filter && (
               <StatusMessage tone="info">
                 {filter.tag ? `Showing projects using ${filter.tag}. ` : "No published projects use that stack. "}
-                <Link href={withQuery(jobUrl, {}, PROJECTS_ANCHOR)}>Show all projects</Link>
+                <SmoothTargetLink href={withQuery(jobUrl, {}, PROJECTS_ANCHOR)}>Show all projects</SmoothTargetLink>
               </StatusMessage>
             )}
             {shown.length > 0 && (
@@ -153,6 +144,19 @@ export function HomeView({ config, job, content, projects, basePath, stack, tab,
           </>
         )}
       </section>
+
+      {sections.map((slot) => (
+        <section key={slot.id} className="home-section" aria-labelledby={`${slot.id}-heading`}>
+          <div className="section-rule" id={slot.id}>
+            <h2 className="section-rule__label" id={`${slot.id}-heading`}>
+              {slot.label}
+            </h2>
+          </div>
+          <div className="intro job-section">
+            <Markdown>{job.sections?.[slot.id]}</Markdown>
+          </div>
+        </section>
+      ))}
     </Sheet>
   );
 }
