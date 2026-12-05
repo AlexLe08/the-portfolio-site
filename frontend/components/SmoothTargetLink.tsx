@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { ComponentProps, MouseEvent } from "react";
-import { glideTo } from "@/lib/smooth-scroll";
+import { glideTo, hashTarget } from "@/lib/smooth-scroll";
 
 // A same-page link that changes the query and scrolls to its #target, like
 // a stack filter's "/?stack=React#projects". Next would jump to the target
@@ -16,12 +16,14 @@ export function SmoothTargetLink({ onClick, ...props }: ComponentProps<typeof Li
     // A modified click (new tab or window) isn't a navigation here.
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
       return;
-    const id = props.href.split("#")[1];
-    const target = id ? document.getElementById(decodeURIComponent(id)) : null;
+    // A target that isn't on the page isn't scrolled to at all (scroll is
+    // off for the navigation). The home page always renders #projects,
+    // the one target its filters use, even when the list fails to load.
+    const target = hashTarget(props.href);
     if (!target) return;
     glideTo(target);
-    // Like Next's own hash scroll: the target takes focus, without a
-    // second jump.
+    // Tab carries on from the target, as after a jump (HomeView's section
+    // rules have tabIndex -1 so they can take focus).
     target.focus({ preventScroll: true });
   }
 

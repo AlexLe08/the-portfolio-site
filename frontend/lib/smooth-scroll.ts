@@ -37,6 +37,19 @@ export function scrollTargetY({
   return Math.round(Math.min(Math.max(y, 0), Math.max(maxScroll, 0)));
 }
 
+// The element an href's #fragment names, or null: no fragment, nothing
+// with that id, or a malformed escape ("#%E0", which decodeURIComponent
+// throws on), which is left to the browser's own jump.
+export function hashTarget(href: string): HTMLElement | null {
+  const hash = href.split("#")[1];
+  if (!hash) return null;
+  try {
+    return document.getElementById(decodeURIComponent(hash));
+  } catch {
+    return null;
+  }
+}
+
 // The glide running now, so a second click replaces it instead of the two
 // fighting over the scroll position.
 let cancelCurrent: (() => void) | null = null;

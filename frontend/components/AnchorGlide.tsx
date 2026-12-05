@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { glideTo } from "@/lib/smooth-scroll";
+import { glideTo, hashTarget } from "@/lib/smooth-scroll";
 
 // Glides same-page "#id" links to their target (lib/smooth-scroll.ts)
 // instead of the browser's jump. The character sheet renders its anchor
@@ -16,14 +16,16 @@ export function AnchorGlide() {
         return;
       const link = event.target instanceof Element ? event.target.closest("a") : null;
       const href = link?.getAttribute("href");
-      if (!href?.startsWith("#") || href.length < 2) return;
-      const target = document.getElementById(decodeURIComponent(href.slice(1)));
+      if (!href?.startsWith("#")) return;
+      const target = hashTarget(href);
       if (!target) return;
       event.preventDefault();
       // The hash still lands in the address bar and history, as the jump's
       // would (Next's router keeps in step with pushState).
       if (location.hash !== href) history.pushState(null, "", href);
       glideTo(target);
+      // Tab carries on from here, as after the browser's jump. HomeView's
+      // section rules have tabIndex -1 so they can take it.
       target.focus({ preventScroll: true });
     }
     document.addEventListener("click", onClick);

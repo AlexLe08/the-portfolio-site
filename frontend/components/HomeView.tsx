@@ -113,7 +113,8 @@ export function HomeView({ config, job, content, projects, basePath, stack, tab,
           a stack filter changes it in view instead of scrolling the sheet
           away behind the job's sections, which follow it. */}
       <section className="home-section" aria-labelledby={`${PROJECTS_ANCHOR}-heading`}>
-        <div className="section-rule section-rule--projects" id={PROJECTS_ANCHOR}>
+        {/* tabIndex -1: a jump here moves focus too (components/AnchorGlide.tsx). */}
+        <div className="section-rule section-rule--projects" id={PROJECTS_ANCHOR} tabIndex={-1}>
           <h2 className="section-rule__label" id={`${PROJECTS_ANCHOR}-heading`}>
             Projects
           </h2>
@@ -151,7 +152,7 @@ export function HomeView({ config, job, content, projects, basePath, stack, tab,
 
       {sections.map((slot) => (
         <section key={slot.id} className="home-section" aria-labelledby={`${slot.id}-heading`}>
-          <div className="section-rule" id={slot.id}>
+          <div className="section-rule" id={slot.id} tabIndex={-1}>
             <h2 className="section-rule__label" id={`${slot.id}-heading`}>
               {slot.label}
             </h2>
