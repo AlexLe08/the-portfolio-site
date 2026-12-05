@@ -304,13 +304,29 @@ button:focus-visible {
   background: var(--rule-strong);
 }
 
-/* The home page's project list, from its rule down. At least a window
-   tall (less the rule's scroll-margin-top), so a jump to #projects can
-   bring the rule to the top even when ?stack= leaves one project. The
-   rule's top margin collapses through, so the height starts at the rule.
-   100vh is the largest viewport on mobile, so it's enough with the
+/* The home page's section rules take focus after a jump (tabindex -1, so
+   Tab carries on from the section, as a native #anchor jump would). They
+   aren't controls, so no ring. */
+.section-rule:focus {
+  outline: none;
+}
+
+/* A jump to #projects (a stack filter, or the projects slot) stops with
+   the rule halfway down the window: the list's top and the filter message
+   come into view while the lower half of the character sheet stays on
+   screen, instead of scrolling it away. */
+.section-rule--projects {
+  scroll-margin-top: 50vh;
+}
+
+/* The home page's sections: the project list, then the job's own. The
+   last, from its rule down, is at least a window tall (less the rule's
+   scroll-margin-top), so a jump to any of them can bring its rule to the
+   top, however short the sections below it (or ?stack= leaves the list).
+   The rule's top margin collapses through, so the height starts at the
+   rule. 100vh is the largest viewport on mobile, so it's enough with the
    toolbars shown or hidden. */
-.projects-section {
+.home-section:last-child {
   min-height: calc(100vh - 1.5rem);
 }
 

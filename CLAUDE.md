@@ -151,6 +151,10 @@ Frontend:
   `components/SlotTooltipFields.tsx`,
   `components/SlotActionFields.tsx`,
   `components/ThemeToggleForm.tsx`,
+  `components/SmoothTargetLink.tsx` (a query-changing link to a
+  `#target`, like a stack filter) and `components/AnchorGlide.tsx` (the
+  home page's plain `#id` links), which glide through
+  `lib/smooth-scroll.ts` instead of jumping,
   `components/PortraitPicker.tsx`, `components/AutoRetry.tsx` (retries a
   page whose loads failed with `router.refresh()`) and the messages that
   read it, `components/FallbackNotice.tsx` and
