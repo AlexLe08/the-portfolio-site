@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import Markdown from "react-markdown";
 import { jobHref, withQuery, type CharacterPanelConfig, type Job } from "@solution-nine/wol-character-panel";
 import { CharacterWindow } from "@solution-nine/wol-character-panel/react";
+import { AnchorGlide } from "@/components/AnchorGlide";
 import { ProjectsUnavailable } from "@/components/ProjectsUnavailable";
 import { Sheet } from "@/components/Sheet";
 import { SmoothTargetLink } from "@/components/SmoothTargetLink";
@@ -78,6 +79,9 @@ export function HomeView({ config, job, content, projects, basePath, stack, tab,
         />
       }
     >
+      {/* The sheet's #anchor slots glide to their sections. */}
+      <AnchorGlide />
+
       {showsTitleBlock(content) ? (
         <>
           <div className="title-block">

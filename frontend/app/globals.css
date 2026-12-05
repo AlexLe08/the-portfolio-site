@@ -80,14 +80,9 @@
   margin: 0;
 }
 
-/* In-page jumps (the character sheet's #anchor slots and stack filters)
-   glide instead of snapping. data-scroll-behavior="smooth" on <html>
-   (app/layout.tsx) has Next turn this off for page-to-page navigation,
-   so a new page still starts at its top at once. */
 html {
   height: 100%;
   scroll-padding-top: env(safe-area-inset-top, 0px);
-  scroll-behavior: smooth;
 }
 
 html,
@@ -132,10 +127,6 @@ button:focus-visible {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-
   * {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;

@@ -1513,19 +1513,25 @@
   before the job's sections (summary, skills, experience), and in-page
   jumps glide. Recording a demo showed a stack filter snapping to
   `#projects` and taking the sheet off screen behind the sections.
-  `html` has `scroll-behavior: smooth` (off under reduced motion) and
-  `data-scroll-behavior="smooth"`, so Next keeps page-to-page navigation
-  instant. Next still jumps when the query changes too, so a param link
-  with a `#target` (and "Show all projects") is `SmoothTargetLink`,
-  which navigates with `scroll={false}` and scrolls the target into
-  view on the click. `#projects` stops halfway down the window
+  Jumps are a timed glide (`glideTo` in `lib/smooth-scroll.ts`: ease in
+  and out, 500ms plus 0.35ms a pixel, at most 1s; instant under reduced
+  motion; a wheel, touch or key stops it). CSS `scroll-behavior: smooth`
+  was tried first and dropped: it has no duration (about 300ms, which
+  still read as a jump), and Next skips it whenever the query changes.
+  A param link with a `#target` (and "Show all projects") is
+  `SmoothTargetLink`, which navigates with `scroll={false}` and glides on
+  the click; the sheet's plain `#id` links are caught on the document by
+  `AnchorGlide`, which pushes the hash and glides. `#projects` stops
+  halfway down the window
   (`scroll-margin-top: 50vh`), leaving the sheet's lower half in view;
   the last home section, not the project list, is a window tall.
   Chosen over removing the sections (loses content and the slots'
   targets) and a sticky two-column layout (the window is too wide for
   most screens). Verified on the local stack at 1440×900: filter and
-  show-all glide to the same spot, `#summary` glides, a project link
-  opens at its top at once. Not done: more projects in production (data,
+  show-all glide to the same spot in about 610ms, `#summary` in about
+  870ms, reduced motion jumps, a wheel stops a glide, Back after an
+  anchor returns to `/`, and a project link opens at its top at once.
+  Not done: more projects in production (data,
   through admin), so a filter visibly hides some.
 
 ## Next up (candidates, unordered)
