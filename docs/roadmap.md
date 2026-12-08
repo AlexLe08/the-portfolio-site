@@ -1533,6 +1533,15 @@
   anchor returns to `/`, and a project link opens at its top at once.
   Not done: more projects in production (data,
   through admin), so a filter visibly hides some.
+- Handoff between agents (2026-12-08, the owner's multi-AI workflow
+  plan): the instructions moved from `CLAUDE.md` to `AGENTS.md`, which
+  Codex CLI and Antigravity CLI read too; `CLAUDE.md` imports it and
+  names what is Claude Code's own. `AGENTS.md` gains the handoff rules
+  (read `docs/status.md` and the issue first, a branch named for the
+  agent, `docs/status.md` updated in every commit, a PR that only the
+  owner merges, and the `agent:claude`, `agent:codex`, `agent:free`
+  issue labels, created on GitHub). The subagents and the scope hook
+  point to `AGENTS.md`. Docs only.
 
 ## Next up (candidates, unordered)
 
