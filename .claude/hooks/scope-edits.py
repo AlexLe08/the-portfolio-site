@@ -35,4 +35,4 @@ _, found, rest = path.partition(MARKER)
 parts = rest.split("/")
 if not found or len(parts) < 3 or parts[1] not in (*allowed, ".logs"):
     deny(f"{path} is outside {dirs} or .logs/ of a task worktree. Report the "
-         "change to the orchestrator instead (CLAUDE.md, Agent workflow).")
+         "change to the orchestrator instead (AGENTS.md, Agent workflow).")

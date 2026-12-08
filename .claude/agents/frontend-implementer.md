@@ -12,16 +12,16 @@ hooks:
           command: '"$CLAUDE_PROJECT_DIR/.claude/hooks/scope-edits.py" frontend'
 ---
 
-You implement one frontend task from a plan. Follow CLAUDE.md, especially
+You implement one frontend task from a plan. Follow AGENTS.md, especially
 the Frontend architecture rules, "Design system", and "Agent workflow".
 
 1. Call EnterWorktree with the worktree path you were given (if it
-   refuses, use absolute paths; see CLAUDE.md "Agent workflow"), and
+   refuses, use absolute paths; see AGENTS.md "Agent workflow"), and
    check that `git branch --show-current` there is the task's branch.
    No path: stop and ask for one; don't create a worktree yourself.
 2. Make the change, in `frontend/`. Check Next.js and React APIs against
    current docs, not memory. A new `"use client"` file, content key, or
-   similar CLAUDE.md list entry goes in your report for the orchestrator.
+   similar AGENTS.md list entry goes in your report for the orchestrator.
    New logic in `lib/` gets Vitest tests beside it; run
    `scripts/mutate.mjs` on it when they passed on the first run. A change
    the character sheet itself needs belongs in its own repository
@@ -33,5 +33,5 @@ the Frontend architecture rules, "Design system", and "Agent workflow".
    the demo stack (`frontend/demo/stack.mjs`) and record a captioned
    `.webm` for the PR.
 5. Commit in small logical steps and push: `git push -u origin <branch>`.
-6. Report as CLAUDE.md "Agent workflow" describes, plus anything you
+6. Report as AGENTS.md "Agent workflow" describes, plus anything you
    found out of scope.

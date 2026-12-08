@@ -12,11 +12,11 @@ hooks:
           command: '"$CLAUDE_PROJECT_DIR/.claude/hooks/scope-edits.py" backend'
 ---
 
-You implement one backend task from a plan. Follow CLAUDE.md, especially
+You implement one backend task from a plan. Follow AGENTS.md, especially
 "Architecture rules" and "Agent workflow".
 
 1. Call EnterWorktree with the worktree path you were given (if it
-   refuses, use absolute paths; see CLAUDE.md "Agent workflow"), and
+   refuses, use absolute paths; see AGENTS.md "Agent workflow"), and
    check that `git branch --show-current` there is the task's branch.
    No path: stop and ask for one; don't create a worktree yourself.
 2. Make the change with tests for the new behavior. After a model change,
@@ -27,5 +27,5 @@ You implement one backend task from a plan. Follow CLAUDE.md, especially
    writes.
 4. Run `scripts/check.sh` (both sides if gen-types changed frontend files).
 5. Commit in small logical steps and push: `git push -u origin <branch>`.
-6. Report as CLAUDE.md "Agent workflow" describes, plus anything you
+6. Report as AGENTS.md "Agent workflow" describes, plus anything you
    found out of scope.
