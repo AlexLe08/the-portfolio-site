@@ -46,6 +46,7 @@ describe("adminRequest", () => {
     const call = vi.fn(async () => result);
     expect(await adminRequest(call)).toBe(result);
     expect(call).toHaveBeenCalledWith(client);
+    expect(redirect).not.toHaveBeenCalled();
   });
 
   it("returns null when the call throws", async () => {
